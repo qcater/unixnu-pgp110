@@ -1,0 +1,174 @@
+# PGP110（一加 Ace Pro，SM8475 "cape"）设备仓库骨架
+# 状态：草稿。所有标 # TODO 的值必须在真机/上游仓库里核对后填实。
+schema_version = 2
+
+[board]
+name = "pgp110"
+soc = "SM8475"
+soc_source = "sm8475"          # TODO: 确认 UniXNU-sm8475-common 或仓内 soc-seed 的固定提交
+os_profile = "ipados-18.7.10-22H374"
+description = "OnePlus Ace Pro (PGP110/SM8475): UniXNU bring-up"
+kit = "pgp110"
+
+[ipsw]
+# 与 diting 相同的 iPadOS 18.7.10 restore（J171 BuildIdentity）
+url = "https://updates.cdn-apple.com/2026WinterFCS/fullrestores/140-97955/A3F72236-89AD-47C5-8394-5E824079C175/iPad_10.2_18.7.10_22H374_Restore.ipsw"
+product = "iPad7,11"
+version = "18.7.10"
+build = "22H374"
+device_class = "j171ap"
+chip_id = 0x8010
+board_id = 0x1c
+fetch = ["KernelCache", "DeviceTree", "StaticTrustCache", "Cryptex1,SystemOS", "Cryptex1,SystemTrustCache", "Cryptex1,AppOS", "Cryptex1,AppTrustCache", "OS"]
+
+[components]
+# TODO: 换成 PGP110 自己的平台组件；驱动代码可从 diting 的 DitingPlatform24 派生
+include = ["Pgp110Platform24", "XnuPrelink"]
+
+[device_tree]
+source = "device:dts/pgp110.dts"
+include_dirs = ["soc:dts"]
+
+[kernel]
+defconfig = "pgp110_ipados18_defconfig"
+config_fragments = ["arch:configs/common.config", "soc:configs/sm8475.config", "os:configs/ipados.config"]
+patch_series = ["device:migration/format2/arch-darwin24.series", "soc:patches/xnu/series", "os:patches/xnu/series", "device:patches/xnu-ipados18/series"]
+archives = []
+machine_config = "PGP110"        # TODO: 新 kit 的 MASTER.arm64.pgp110
+builder_component = "Pgp110Platform24"
+
+[kernel.prelink]
+tool = "kits/XnuPrelink/emit_prelink.py"
+kernel = "build/xnu/ios-obj/DEVELOPMENT_ARM64_PGP110/mach.development.pgp110"
+slide = "0x0"                    # TODO: 从 22H374 kernelcache 实测基址
+roots = ["com.apple.kec.corecrypto", "com.apple.kec.pthread", "com.apple.filesystems.apfs",
+         "com.apple.kec.Compression", "com.apple.AppleFSCompression.AppleFSCompressionTypeZlib"]
+
+[adt.root.string]
+model = "iPhone17,1"
+target-type = "J171"
+target-sub-type = "J171AP"
+"pgp110,physical-model" = "OnePlus Ace Pro"
+
+[adt.root.strings]
+compatible = ["J171AP", "iPhone17,1", "qcom,sm8475"]
+
+[adt.product.string]
+product-name = "iPhone 16 Pro"
+product-description = "iPhone 16 Pro"
+artwork-device-idiom = "phone"
+artwork-dynamic-displaymode = "0"
+artwork-display-gamut = "sRGB"
+compatible-device-fallback = "iPhone17,1"
+compatible-app-variant = "0"
+
+[adt.product.u32]
+artwork-device-subtype = 0x96C     # 2412，本机高度；TODO 与 22H374 的 display mode 对齐
+device-perf-memory-class = 3
+thin-bezel = 1
+allow-32bit-apps = 0
+ephemeral-data-mode = 0
+udid-version = 1
+artwork-scale-factor = 3
+
+[adt.defaults.u32]
+sleep-disabled = 1
+
+# 触控：Synaptics S3910，挂 GENI SPI @0x990000（本机实测）
+[adt.arm-io.pgp110-touch.string]
+compatible = "pgp110,synaptics-s3910"
+
+[adt.arm-io.pgp110-touch.u64]
+spi-base = 0x990000
+tlmm-base = 0xf000000
+gcc-base = 0x100000
+rsc-base = 0x17a20000
+cmd-db-base = 0x80860000
+
+[adt.arm-io.pgp110-touch.u32]
+gpio-offset = 0x100000
+max-x = 0x438        # 1080
+max-y = 0x96C        # 2412
+
+[adt.arm-io.pgp110-touch.bytes]
+pins = "140000001500000061000000"   # reset/tirq/enable1v8 GPIO；TODO 与 pinctrl 核对
+
+[adt.arm-io.pgp110-buttons.string]
+compatible = "pgp110,pm8350-keys"
+
+[adt.arm-io.pgp110-buttons.u64]
+core-base = 0xc400000
+cnfg-base = 0xc42d000
+observer-base = 0xc440000
+
+[adt.arm-io.pgp110-buttons.u32]
+ee = 0
+pon-ppid = 0x13
+volume-up-ppid = 0x18d
+
+[adt.arm-io.ufshc.u64]
+"pgp110,ufs-hc-base" = 0x1d84000     # 本机 DT 实测
+"pgp110,ufs-hc-size" = 0x3000
+"pgp110,gcc-ufs-page" = 0x187000
+"pgp110,smmu-base" = 0x15000000
+"pgp110,smmu-size" = 0x100000
+"unixnu,userdata-first-lba" = 0x2B52EC   # 2839276（4K）
+"unixnu,userdata-last-lba" = 0x763F7FA   # 123992058（4K）
+
+[adt.arm-io.ufshc.u32]
+"pgp110,smmu-stream-id" = 0xe0
+"pgp110,smmu-context-banks" = 0x4e
+"pgp110,smmu-match-groups" = 0x78
+"pgp110,ufs-spi" = 0x109
+
+[adt.chosen.u32]
+display-scale = 3
+display-rotation = 0
+
+[firmware]
+config = "pgp110"
+dsc = "Platforms/OnePlus/pgp110Pkg/pgp110.dsc"   # TODO: 建 uefi-pgp110 后对齐
+fd = "Build/pgp110Pkg/{target}_CLANGPDB/FV/SILICIUM_UEFI.fd"
+preflight = ["scripts/build-pgp110-hardware-dtb.py"]
+
+[firmware.defines]
+DEVICE_MODEL = "0"
+ENABLE_SECUREBOOT = "0"
+MEMORY_PROTECTION = "TRUE"
+SHIP_MODE = "FALSE"
+BUILDID_STRING = "UniXNU-PGP110"
+PGP110_INITRD_DISK_ENABLED = "1"
+
+[payload]
+tools = true
+loader = "firmware"
+title = "PGP110 iPadOS 18.7.10"
+volume = "UNIXNU"
+size_mib = 96
+# 从 diting 的可用参数集复制，diting_ 前缀需随驱动改名；TODO 逐条核对
+kernel_args = ["-v", "keepsyms=1", "cpus=8", "cs_enforcement_disable=1",
+  "amfi_get_out_of_my_way=1", "-apfs_shared_datavolume", "debug=0x14e",
+  "pgp110_allow_unauthenticated_root=1", "pgp110_skip_setup=1",
+  "ignition_level=1", "dyld_flags=0x8", "launchd_rd=md0",
+  "launchd_unsecure_cache=1", "applog=1", "pgp110_software_keybag=1",
+  "pgp110_display=1", "pgp110_touch=1", "pgp110_buttons=1",
+  "pgp110_ufs_readwrite=1", "pgp110_metal=1"]
+
+[payload.adt]
+owned_memory_size = "0x100000000"
+packed_data_ramdisk = false
+unique_chip_id = "required"
+chip_id = "0x8010"
+
+[userdata]
+# 本机实测：userdata = sda14，start=22714208(512B)，size=969222264(512B)，逻辑块 4096
+first_lba = 0x2B52EC
+last_lba = 0x763F7FA
+lba_bytes = 4096
+
+[bootimg]
+dtb = "build/pgp110/pgp110.dtb"
+
+[bootimg.image]
+header_version = 0
+pagesize = 4096

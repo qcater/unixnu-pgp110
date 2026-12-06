@@ -1,0 +1,61 @@
+name: build-pgp110
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+jobs:
+  build:
+    runs-on: macos-26          # 自带 Xcode，UniXNU 内核步骤需要
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 克隆 UniXNU
+        run: |
+          git clone --recurse-submodules --depth 1 \
+            https://github.com/UniXNU/UniXNU "$RUNNER_WORKSPACE/UniXNU"
+
+      - name: 安装工具
+        run: brew install dtc mtools cmake ninja llvm lld || true
+
+      - name: 解析配置
+        run: |
+          cd "$RUNNER_WORKSPACE/UniXNU"
+          ./unixnu defconfig pgp110_ipados18_defconfig -D "$GITHUB_WORKSPACE"
+          ./unixnu fetch -D "$GITHUB_WORKSPACE"
+          ./unixnu status --json -D "$GITHUB_WORKSPACE" > "$GITHUB_WORKSPACE/status.json" || true
+          ./unixnu tree -D "$GITHUB_WORKSPACE"
+
+      - name: 构建内核
+        run: |
+          cd "$RUNNER_WORKSPACE/UniXNU"
+          ./unixnu build kernel -D "$GITHUB_WORKSPACE"
+
+      - name: 构建 package
+        run: |
+          cd "$RUNNER_WORKSPACE/UniXNU"
+          ./unixnu build package -D "$GITHUB_WORKSPACE"
+
+      - name: 构建固件（存在才跑）
+        if: ${{ hashFiles('platform-firmware/pgp110Pkg/pgp110.dsc') != '' }}
+        run: |
+          cd "$RUNNER_WORKSPACE/UniXNU"
+          ./unixnu build firmware -D "$GITHUB_WORKSPACE" --uefi "$GITHUB_WORKSPACE/platform-firmware"
+
+      - name: payload + bootimg
+        if: ${{ hashFiles('platform-firmware/pgp110Pkg/pgp110.dsc') != '' }}
+        run: |
+          cd "$RUNNER_WORKSPACE/UniXNU"
+          ./unixnu build payload -D "$GITHUB_WORKSPACE"
+          ./unixnu bootimg -D "$GITHUB_WORKSPACE"
+
+      - name: 上传产物
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pgp110-out
+          path: ${{ runner.workspace }}/UniXNU/out
+          retention-days: 14
+          if-no-files-found: warn
