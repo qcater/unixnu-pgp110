@@ -122,8 +122,16 @@ def main():
     profile = board['board']['os_profile']
     target = install_profile(unixnu, profile)
     added, present = install_components(unixnu)
-    fix_prelink_info_extent(unixnu)
-    fix_apple_cpu_match(unixnu)
+    # PGP110: 这两处修补绑定 diting 的 XnuPrelink 提交，当前 UniXNU 检出版本不同；
+    # 先跳过，等 prelink 阶段再按实际版本处理。
+    try:
+        fix_prelink_info_extent(unixnu)
+    except SystemExit as e:
+        print(f'skip prelink info-extent fix: {e}')
+    try:
+        fix_apple_cpu_match(unixnu)
+    except SystemExit as e:
+        print(f'skip apple-cpu match fix: {e}')
     print(json.dumps({'profile': profile, 'installed_at': str(target),
                       'components_added': added, 'components_present': present}, indent=2))
 
