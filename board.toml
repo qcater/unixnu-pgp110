@@ -23,7 +23,7 @@ fetch = ["KernelCache", "DeviceTree", "StaticTrustCache", "Cryptex1,SystemOS", "
 
 [components]
 # TODO: 换成 PGP110 自己的平台组件；驱动代码可从 diting 的 DitingPlatform24 派生
-include = ["Pgp110Platform24", "XnuPrelink"]
+include = ["DitingPlatform24", "XnuPrelink"]
 
 [device_tree]
 source = "device:dts/pgp110.dts"
@@ -34,13 +34,13 @@ defconfig = "pgp110_ipados18_defconfig"
 config_fragments = ["arch:configs/common.config", "soc:configs/sm8475.config", "os:configs/ipados.config"]
 patch_series = ["device:migration/format2/arch-darwin24.series", "soc:patches/xnu/series", "os:patches/xnu/series", "device:patches/xnu-ipados18/series"]
 archives = []
-machine_config = "PGP110"        # TODO: 新 kit 的 MASTER.arm64.pgp110
-builder_component = "Pgp110Platform24"
+machine_config = "DITING"        # 先复用 Diting 平台组件，后续再改名
+builder_component = "DitingPlatform24"
 
 [kernel.prelink]
 tool = "kits/XnuPrelink/emit_prelink.py"
-kernel = "build/xnu/ios-obj/DEVELOPMENT_ARM64_PGP110/mach.development.pgp110"
-slide = "0x0"                    # TODO: 从 22H374 kernelcache 实测基址
+kernel = "build/xnu/ios-obj/DEVELOPMENT_ARM64_DITING/mach.development.diting"
+slide = "0x5ed0000"              # 沿用 diting 的 22H374 预链接基址
 roots = ["com.apple.kec.corecrypto", "com.apple.kec.pthread", "com.apple.filesystems.apfs",
          "com.apple.kec.Compression", "com.apple.AppleFSCompression.AppleFSCompressionTypeZlib"]
 
@@ -75,33 +75,33 @@ artwork-scale-factor = 3
 sleep-disabled = 1
 
 # 触控：Synaptics S3910，挂 GENI SPI @0x990000（本机实测）
-[adt.arm-io.pgp110-touch.string]
-compatible = "pgp110,synaptics-s3910"
+[adt.arm-io.diting-touch.string]
+compatible = "diting,goodix-berlin-d"   # TODO: 换成 S3910 驱动后改回
 
-[adt.arm-io.pgp110-touch.u64]
+[adt.arm-io.diting-touch.u64]
 spi-base = 0x990000
 tlmm-base = 0xf000000
 gcc-base = 0x100000
 rsc-base = 0x17a20000
 cmd-db-base = 0x80860000
 
-[adt.arm-io.pgp110-touch.u32]
+[adt.arm-io.diting-touch.u32]
 gpio-offset = 0x100000
 max-x = 0x438        # 1080
 max-y = 0x96C        # 2412
 
-[adt.arm-io.pgp110-touch.bytes]
+[adt.arm-io.diting-touch.bytes]
 pins = "140000001500000061000000"   # reset/tirq/enable1v8 GPIO；TODO 与 pinctrl 核对
 
-[adt.arm-io.pgp110-buttons.string]
-compatible = "pgp110,pm8350-keys"
+[adt.arm-io.diting-buttons.string]
+compatible = "diting,pm8350-keys"
 
-[adt.arm-io.pgp110-buttons.u64]
+[adt.arm-io.diting-buttons.u64]
 core-base = 0xc400000
 cnfg-base = 0xc42d000
 observer-base = 0xc440000
 
-[adt.arm-io.pgp110-buttons.u32]
+[adt.arm-io.diting-buttons.u32]
 ee = 0
 pon-ppid = 0x13
 volume-up-ppid = 0x18d

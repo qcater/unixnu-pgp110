@@ -17,6 +17,14 @@ jobs:
           git clone --recurse-submodules --depth 1 \
             https://github.com/UniXNU/UniXNU "$RUNNER_WORKSPACE/UniXNU"
 
+      - name: 安装 OS profile 与组件
+        run: |
+          set -e
+          U="$RUNNER_WORKSPACE/UniXNU"
+          cp -r "$GITHUB_WORKSPACE/os-profiles/ipados-18.7.10-22H374" "$U/profiles/os/"
+          cat "$GITHUB_WORKSPACE/migration/format2/components.toml" >> "$U/components.toml"
+          ls "$U/profiles/os/"
+
       - name: 安装工具
         run: brew install dtc mtools cmake ninja llvm lld || true
 
