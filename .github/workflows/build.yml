@@ -14,16 +14,16 @@ jobs:
 
       - name: 克隆 UniXNU
         run: |
-          git clone --recurse-submodules --depth 1 \
-            https://github.com/UniXNU/UniXNU "$RUNNER_WORKSPACE/UniXNU"
+          git clone --recurse-submodules \
+            https://github.com/nagatoquin33/UniXNU "$RUNNER_WORKSPACE/UniXNU"
+          git -C "$RUNNER_WORKSPACE/UniXNU" checkout 0ce9779c2aa7c4f85fdc7f7610bcd0cfc2fde8e2
 
       - name: 安装 OS profile 与组件
         run: |
           set -e
-          U="$RUNNER_WORKSPACE/UniXNU"
-          cp -r "$GITHUB_WORKSPACE/os-profiles/ipados-18.7.10-22H374" "$U/profiles/os/"
-          cat "$GITHUB_WORKSPACE/migration/format2/components.toml" >> "$U/components.toml"
-          ls "$U/profiles/os/"
+          python3 "$GITHUB_WORKSPACE/scripts/install-unixnu-inputs.py" \
+            --unixnu "$RUNNER_WORKSPACE/UniXNU"
+          ls "$RUNNER_WORKSPACE/UniXNU/profiles/os/"
 
       - name: 安装工具
         run: brew install dtc mtools cmake ninja llvm lld || true
