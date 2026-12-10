@@ -7,7 +7,7 @@ on:
 
 jobs:
   build:
-    runs-on: macos-26          # 自带 Xcode，UniXNU 内核步骤需要
+    runs-on: macos-15-intel     # Diting 组件配方要求 x86_64 Darwin，arm64 runner 会直接拒绝
     timeout-minutes: 240
     steps:
       - uses: actions/checkout@v4
